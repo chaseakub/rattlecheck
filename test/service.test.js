@@ -344,3 +344,15 @@ test('the public grade respects private-column declarations without publishing t
   assert.equal(body.grade.letter, 'C');
   assert.ok(!JSON.stringify(body).includes('draft_budget'));
 });
+
+test('the public grade applies signed-in field declarations without publishing their names', async () => {
+  const config = JSON.stringify({ publish: true, authenticatedPrivateColumns: { 'public.directory': ['email'] } });
+  const sql = 'create table public.directory (id int, email text); alter table public.directory enable row level security; create policy browse on public.directory for select to authenticated using (id > 0);';
+  const w = world({ 'acme/shop': tarball({ 'rattlecheck.config.json': config, 'supabase/migrations/1.sql': sql }) });
+  const res = await w.post({ repo: 'acme/shop' });
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.counts.high, 1);
+  assert.equal(body.grade.letter, 'C');
+  assert.ok(!JSON.stringify(body).includes('email'));
+});

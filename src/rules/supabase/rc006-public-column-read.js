@@ -1,13 +1,7 @@
 import { readColumnLocation, tableExposure, tableSelectScope } from '../../model.js';
+import { readableSelectPolicies } from './select-policies.js';
 import { alwaysTrue } from './rc005-permissive-true-policy.js';
 import { qualified, quoteIdent } from '../../sql/ident.js';
-
-// Only literal denials prove that a policy can never return a row. Other
-// predicates may expose a subset, and a column grant applies to each visible row.
-function deniesAllRows(policy) {
-  const expression = policy.using?.toLowerCase().replace(/[\s()]/g, '');
-  return ['false', 'false::boolean', "'f'::boolean", 'null', 'null::boolean', '1=0'].includes(expression);
-}
 
 function columnSeverity(name, designated) {
   if (designated.has(name)) return 'high';
@@ -33,9 +27,8 @@ export default {
       if (!table.rls || !tableExposure(model, table).anon) continue;
       const scope = tableSelectScope(table, 'anon');
       if (!scope.all && !scope.columns.size) continue;
-      const policies = [...table.policies.values()].filter(p =>
-        ['SELECT', 'ALL'].includes(p.cmd) && (p.roles.includes('anon') || p.roles.includes('public')));
-      if (!policies.some(p => p.permissive && !deniesAllRows(p)) || policies.some(p => !p.permissive && deniesAllRows(p))) continue;
+      const policies = readableSelectPolicies(table, 'anon');
+      if (!policies.length) continue;
 
       checked.push(`table:${table.key}`);
       const ref = qualified(table.schema, table.name);

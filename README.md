@@ -43,7 +43,7 @@ Add `--technical` for file and line, the standards each finding maps to, and the
 
 Supabase serves your database straight to the browser. That's what makes it fast to build on, and it's why one missed line of SQL can put every customer's data on the open internet. The key that unlocks it ships inside your website's code, so anyone can find it. Apps built in a weekend, by people or by coding agents, ship these holes all the time, and nothing in the normal build process notices.
 
-Every rule in rattlecheck comes from a real incident in a production app:
+These incidents in production apps inspired the following rules:
 
 - **A snapshot table, readable by anyone.** Someone made a quick backup copy of a customer table before a risky change (`create table ... as select`). Copies inherit none of the original's security. For a day, every guest name and message in it was readable with nothing but the public key, while the real table was locked tight. (RC001)
 - **A helper function that skipped every lock.** A `SECURITY DEFINER` function was written to fetch one customer's data. Postgres lets everyone run new functions by default, and nobody revoked that, so anyone could call it with someone else's id. (RC002)
@@ -59,6 +59,7 @@ Every rule in rattlecheck comes from a real incident in a production app:
 | [RC004](docs/rules/RC004.md) | A trigger that runs with the user's rights and writes to a server-only table, so user saves fail | high |
 | [RC005](docs/rules/RC005.md) | A permissive row policy with an always-true condition on reads or writes | high or warning |
 | [RC006](docs/rules/RC006.md) | Anonymous SELECT on public rows includes a private field or covers all current and future columns | high or warning |
+| [RC007](docs/rules/RC007.md) | Signed-in SELECT on visible rows includes a field the project explicitly marked private for signed-in users | high |
 | [RC101](docs/rules/RC101.md) | **Live:** a table on your running project that hands rows to the public key | critical |
 
 rattlecheck doesn't grep your files. It replays every migration in order, statement by statement, the way Postgres would, so it knows the current state: a revoke from March doesn't count if the function was dropped and re-created in June, and a policy that was later dropped protects nothing.
@@ -121,7 +122,7 @@ How it stays honest:
 
 - **The service does the check, not your machine.** `--publish` sends the repository name and the project folder, nothing else. The service fetches the latest commit on the default branch and runs the same check there, so a grade can't be talked up from a laptop.
 - **Opt-in lives at the top of the repository.** A project whose committed config does not opt in is never graded or listed, whoever asks. Remove the line and the next check takes the page down. A config inside a copied or vendored folder can't opt that folder in.
-- **Same settings for everyone.** A public grade reads the `allow` list and `privateColumns` declarations from your config. `defaults`, `exposedSchemas` and `migrationRoles` are ignored, so a project can't adjust its way to a better letter. If you rely on one of those locally, the public grade may be lower than the one on your machine.
+- **Same settings for everyone.** A public grade reads the `allow` list and both private-column declarations from your config. `defaults`, `exposedSchemas` and `migrationRoles` are ignored, so a project can't adjust its way to a better letter. If you rely on one of those locally, the public grade may be lower than the one on your machine.
 - **The page never says which door is open.** It shows the grade, how many doors were checked, how many are open, and how many the project marked as open on purpose. No table names, no function names.
 - **Exceptions are counted in public.** An A with 40 doors "open on purpose" says so on the page.
 
@@ -189,6 +190,7 @@ For a smaller machine-readable report, run `rattlecheck --format json`. Its `sum
 - **`defaults`**: rattlecheck assumes Supabase's stock privileges, where new tables and functions in `public` are open to `anon` and `authenticated` until you revoke them. A baseline that revokes those defaults inside a `DO` block is followed when the statement is certain to run and its text can be worked out (string literals, `format()`, `current_user`). If yours builds the revoke some other way, set `"clean"`, or `{ "functions": "clean", "tables": "supabase-stock" }`.
 - **`exposedSchemas`**: read from `supabase/config.toml` (`[api] schemas`) by default.
 - **`privateColumns`** lists fields that signed-out visitors should never read. For example, `"privateColumns": {"public.directory": ["draft_budget"]}` makes anonymous access to that field a high finding.
+- **`authenticatedPrivateColumns`** lists fields that signed-in users should never read on rows visible to them. For example, `"authenticatedPrivateColumns": {"public.profiles": ["email"]}` enables the signed-in directory check for that field.
 - **`migrationRoles`**: the roles your migrations run as (default `["postgres"]`). `ALTER DEFAULT PRIVILEGES FOR ROLE` only counts when it names one of them.
 
 ## Standards
@@ -203,6 +205,7 @@ Every finding is labeled with the controls auditors and agencies already use, so
 | RC004 | CWE-279 | AC-6, AU-9 | 8.2 |
 | RC005 | CWE-732 | AC-3, AC-6 | 3.3 |
 | RC006 | CWE-200 | AC-3, AC-6 | 3.3 |
+| RC007 | CWE-200 | AC-3, AC-6 | 3.3 |
 | RC101 | CWE-200, CWE-284 | AC-3, AC-6 | 3.3 |
 
 ## Built to be trusted
