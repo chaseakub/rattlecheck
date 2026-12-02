@@ -1,6 +1,6 @@
 # Who can read Maya’s email?
 
-The directory lists Maya’s display name. Its row-level security policy allows signed-out visitors and signed-in members to browse listed profiles. Who also has permission to read her email? [Watch the 15-second example](demo.mp4)
+The directory lists Maya’s display name. Its row-level security policy allows signed-out visitors and signed-in members to browse listed profiles. Who also has permission to read her email? [Watch the narrated demo](demo.mp4)
 
 From the repository root with Node 20 or newer, run the comparison on this branch.
 
