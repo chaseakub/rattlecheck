@@ -1,0 +1,5 @@
+{
+  "defaults": "clean",
+  "privateColumns": { "public.profiles": ["email"] },
+  "authenticatedPrivateColumns": { "public.profiles": ["email"] }
+}

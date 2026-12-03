@@ -1,0 +1,26 @@
+-- Check effective column permissions on an empty, disposable PostgreSQL database.
+\set ON_ERROR_STOP on
+begin;
+create role anon;
+create role authenticated;
+\ir supabase/migrations/001_profiles.sql
+
+do $$
+begin
+  if has_column_privilege('anon', 'public.profiles', 'email', 'SELECT')
+     or not has_column_privilege('authenticated', 'public.profiles', 'email', 'SELECT') then
+    raise exception 'Expected only the signed-in role to hold SELECT on email';
+  end if;
+end;
+$$;
+
+\ir 002_narrow_members.sql
+do $$
+begin
+  if has_column_privilege('authenticated', 'public.profiles', 'email', 'SELECT')
+     or not has_column_privilege('authenticated', 'public.profiles', 'display_name', 'SELECT') then
+    raise exception 'Expected the signed-in role to retain display_name while losing email';
+  end if;
+end;
+$$;
+rollback;

@@ -6,6 +6,7 @@ on:
       - '.github/workflows/column-grants.yml'
       - 'bin/**'
       - 'examples/public-directory/**'
+      - 'examples/signed-in-directory/**'
       - 'package.json'
       - 'src/**'
       - 'service/src/**'
@@ -55,3 +56,9 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -X -h localhost -U postgres -d postgres -f examples/public-directory/verify.psql
+      - name: Check the signed-in directory with the CLI and PostgreSQL
+        env:
+          PGPASSWORD: postgres
+        run: |
+          node examples/signed-in-directory/compare.mjs
+          psql -X -h localhost -U postgres -d postgres -f examples/signed-in-directory/verify.psql
