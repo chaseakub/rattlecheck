@@ -1,0 +1,46 @@
+name: Join the RattleCheck Pro waitlist
+description: Tell us about your team and what you want in RattleCheck Pro (auto-fix PRs, multi-repo history, team dashboard).
+title: "Pro waitlist"
+labels: ["pro-waitlist"]
+body:
+  - type: markdown
+    attributes:
+      value: "RattleCheck Pro is in planning: auto-fix PRs, multi-repo history, and a team dashboard. Leave your details below to join the waitlist. Note that GitHub issues are public, so your email is optional."
+  - type: input
+    id: email
+    attributes:
+      label: Email (optional)
+      description: Optional. Leave blank if you prefer to be reached via your GitHub handle.
+      placeholder: you@company.com
+    validations:
+      required: false
+  - type: dropdown
+    id: team_size
+    attributes:
+      label: Team size
+      options:
+        - Solo (1)
+        - Small team (2-5)
+        - Growing team (6-20)
+        - Larger org (21+)
+    validations:
+      required: true
+  - type: dropdown
+    id: supabase_projects
+    attributes:
+      label: Number of Supabase projects
+      options:
+        - "1"
+        - "2-5"
+        - "6-15"
+        - "16+"
+    validations:
+      required: true
+  - type: textarea
+    id: pay_for
+    attributes:
+      label: What would you pay for?
+      description: Auto-fix PRs, multi-repo history, team dashboard, or something else?
+      placeholder: Tell us the workflow that hurts most today.
+    validations:
+      required: true

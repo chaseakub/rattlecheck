@@ -1,6 +1,10 @@
 # rattlecheck
 
+RattleCheck catches the Supabase security holes your AI coding agent writes, before they ship.
+
 Review Supabase SQL migrations for row-level security (RLS) policy mistakes and column grants before merging a PR. The CLI and MCP server read local migration files without production credentials.
+
+![RattleCheck catching and fixing Supabase migration security holes before commit](docs/assets/rattlecheck-demo.gif)
 
 [**Review Supabase migrations locally with the CLI or MCP server**](https://chaseakub.github.io/rattlecheck/local-supabase-migration-review/). Get the client configuration, compare the base and head of a pull request, and see which column grants change.
 
@@ -219,6 +223,10 @@ Every finding is labeled with the controls auditors and agencies already use, so
 ## What it doesn't check yet
 
 RattleCheck reads Supabase migrations and, with `--live`, your running project's tables. It does not yet look at views, storage buckets, edge functions, auth settings, or secrets leaked into your website's code. Inside a `DO` block it replays only what is certain to run: statements at the top level of the block, with text it can work out. Anything conditional, looped, or built from data at run time is skipped and counted in the report, which is one more reason to run `--live`.
+
+## RattleCheck Pro (Waitlist)
+
+RattleCheck Pro: auto-fix PRs, multi-repo history, team dashboard. [Join the waitlist](https://github.com/chaseakub/rattlecheck/issues/new?template=pro-waitlist.yml).
 
 ## License
 
