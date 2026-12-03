@@ -121,3 +121,24 @@ test('allowing one field does not approve table-wide access for future fields', 
   const result = await scanSql(sql, { config: { ...config, allow } });
   assert.deepEqual(result.findings.map(f => [f.rule, f.name]), [['RC006', 'public.directory']]);
 });
+
+test('RC006 ignores PUBLIC policies whose USING predicate cannot match anon (auth.uid() equality or auth.role() = authenticated)', async () => {
+  const base = wide.replace('for select to anon using (true)', 'for select using (true)');
+  for (const predicate of [
+    'auth.uid() = id',
+    '("auth"."uid"() = "id")',
+    'id = auth.uid()',
+    "auth.role() = 'authenticated'",
+    'auth.uid() = id and display_name is not null',
+  ]) {
+    const sql = base.replace('using (true)', `using (${predicate})`);
+    assert.deepEqual(columns(await scanSql(sql, { config })), [], predicate);
+  }
+  for (const leaky of [
+    'auth.uid() = id or id > 0',
+    'auth.uid() is not distinct from id',
+  ]) {
+    const sql = base.replace('using (true)', `using (${leaky})`);
+    assert.deepEqual(columns(await scanSql(sql, { config })), ['public.directory.private_email'], leaky);
+  }
+});
