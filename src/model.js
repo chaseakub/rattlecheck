@@ -512,6 +512,9 @@ export function buildModel(migrations, opts = {}) {
           publicExec: isReplace && existed ? prev.publicExec : !globalPublicExecRevoked || d.publicGrant,
           anonExec: isReplace && existed ? prev.anonExec : d.anon || globalFn.anon,
           authExec: isReplace && existed ? prev.authExec : d.authenticated || globalFn.authenticated,
+          // True only when a migration grants EXECUTE to anon on this function
+          // by name. A blanket grant or a default never sets it.
+          anonGrantNamed: isReplace && existed ? Boolean(prev.anonGrantNamed) : false,
         });
         coverage.functionsSeen++;
         continue;
@@ -648,9 +651,12 @@ export function buildModel(migrations, opts = {}) {
         continue;
       }
 
-      const applyFn = (f) => {
+      const applyFn = (f, byName = false) => {
         if (roles.public) f.publicExec = !isRevoke;
-        if (roles.anon) f.anonExec = !isRevoke;
+        if (roles.anon) {
+          f.anonExec = !isRevoke;
+          f.anonGrantNamed = !isRevoke && byName;
+        }
         if (roles.authenticated) f.authExec = !isRevoke;
       };
       const allFns = /\bON\s+ALL\s+(FUNCTIONS|ROUTINES)\s+IN\s+SCHEMA\s+/i.exec(keywords);
@@ -664,7 +670,7 @@ export function buildModel(migrations, opts = {}) {
         for (const ref of readFunctionList(head, onFn.index + onFn[0].length)) {
           for (const k of fnKeysFor(ref)) {
             const f = functions.get(k);
-            if (f) applyFn(f);
+            if (f) applyFn(f, true);
           }
         }
         continue;
