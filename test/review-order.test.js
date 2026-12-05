@@ -45,3 +45,33 @@ test('a comment mentioning auth.uid() does not count as referring to the caller'
   const r = await scanSql(fn('c_wipes', '-- todo: check auth.uid()\n delete from public.orders'));
   assert.equal(r.findings.find((f) => f.rule === 'RC002').reviewOrder, 1);
 });
+
+// ── The same guidance for coding agents (MCP) and code scanning (SARIF) ──────
+import { callTool } from '../src/mcp/server.js';
+import { renderSarif } from '../src/report/sarif.js';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+test('MCP scan result tells an agent where to start and not to revoke a public function blindly', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'rattlecheck-mcp-'));
+  fs.mkdirSync(path.join(root, 'supabase', 'migrations'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'supabase', 'migrations', '0001.sql'), SQL);
+  try {
+    const tools = (await import('../src/mcp/server.js')).TOOLS ?? [];
+    const scanTool = tools.find((t) => /scan/.test(t.name))?.name ?? 'scan';
+    const res = await callTool(scanTool, { path: root }, { cwd: root, env: {} });
+    const text = res.content.map((c) => c.text).join('\n');
+    assert.match(text, /Start here: 2 of the 4 functions open to anyone change data/);
+    assert.match(text, /do not apply the fix/);
+    assert.ok(text.includes('{"rule":"RC002","object":"public.c_wipes()","reason":"..."}'));
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test('SARIF carries the review order and the allow entry', async () => {
+  const sarif = renderSarif(await scanSql(SQL));
+  const wipes = sarif.runs[0].results.find((r) => r.properties.object === 'public.c_wipes()');
+  assert.equal(wipes.properties.reviewOrder, 1);
+  assert.equal(wipes.properties.allowEntry, '{"rule":"RC002","object":"public.c_wipes()","reason":"..."}');
+  assert.equal(wipes.level, 'error');
+});

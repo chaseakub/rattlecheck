@@ -58,7 +58,7 @@ These incidents in production apps inspired the following rules:
 | Rule | What it catches | Severity |
 |---|---|---|
 | [RC001](docs/rules/RC001.md) | A table reachable through the API with row-level security off, including `CREATE TABLE AS` copies | critical |
-| [RC002](docs/rules/RC002.md) | A `SECURITY DEFINER` function anyone can call | critical |
+| [RC002](docs/rules/RC002.md) | A `SECURITY DEFINER` function anyone can call | critical (a warning when it is granted to `anon` by name, or its body turns signed-out callers away) |
 | [RC003](docs/rules/RC003.md) | A `SECURITY DEFINER` function without a pinned `search_path` | high |
 | [RC004](docs/rules/RC004.md) | A trigger that runs with the user's rights and writes to a server-only table, so user saves fail | high |
 | [RC005](docs/rules/RC005.md) | A permissive row policy with an always-true condition on reads or writes | high or warning |
