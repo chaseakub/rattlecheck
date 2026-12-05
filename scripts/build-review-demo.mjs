@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { scanStatic } from '../src/core.js';
@@ -121,3 +121,34 @@ const slot = '<!-- Insert the two scanner reports and column access matrix at bu
 assert.ok(template.includes(slot));
 await writeFile(columnPage, template.replace(slot, () => comparison));
 console.log(`Column permissions: ${privateField.rule} / grade ${broad.grade.letter}, then grade ${narrow.grade.letter}.`);
+
+// The browser check runs the scanner's own files, unbundled, so a grade on that
+// page is decided by the same code as everywhere else.
+const checkDir = path.join(output, 'check');
+await cp(path.join(project, 'src'), path.join(checkDir, 'src'), { recursive: true });
+
+// Its "Try an example" button: a small project with two doors left open.
+const exampleRoot = path.join(project, 'examples/open-doors');
+const exampleFiles = (await readdir(exampleRoot, { recursive: true, withFileTypes: true }))
+  .filter(entry => entry.isFile())
+  .map(entry => path.relative(exampleRoot, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'))
+  .sort();
+const example = await Promise.all(exampleFiles.map(async file => ({ path: file, text: await readFile(path.join(exampleRoot, file), 'utf8') })));
+const { pickPaths, nameIn } = await import('../public/review/check/pick.js');
+const picked = pickPaths(example.map(f => f.path));
+const exampleReport = scanStatic({
+  migrations: picked.sql.map(p => ({ file: nameIn(picked.dir, p), sql: example.find(f => f.path === p).text })),
+});
+assert.equal(exampleReport.grade.letter, 'F');
+assert.equal(exampleReport.doors.open, 2);
+await writeFile(path.join(checkDir, 'example.js'), `export default ${JSON.stringify(example, null, 2)};\n`);
+
+// The page's security policy names its one inline script, the import map, by hash.
+const checkPage = path.join(checkDir, 'index.html');
+const checkHtml = await readFile(checkPage, 'utf8');
+const importMap = /<script type="importmap">([^<]+)<\/script>/.exec(checkHtml)?.[1];
+assert.ok(importMap, 'Expected an inline import map in check/index.html');
+JSON.parse(importMap);
+assert.equal(checkHtml.split('IMPORTMAP_HASH').length, 2, 'Expected one hash placeholder in check/index.html');
+await writeFile(checkPage, checkHtml.replace('IMPORTMAP_HASH', createHash('sha256').update(importMap).digest('base64')));
+console.log(`Browser check: example grade ${exampleReport.grade.letter}, ${exampleReport.doors.open} of ${exampleReport.doors.checked} doors open.`);

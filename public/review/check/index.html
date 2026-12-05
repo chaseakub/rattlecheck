@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f9f9f7">
+  <!-- This page may load its own files and nothing else, and may not send a request anywhere. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-IMPORTMAP_HASH'; style-src 'self'; img-src 'self' data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Check your Supabase migrations in the browser | RattleCheck</title>
+  <meta name="description" content="Drop your Supabase migration files on this page and get a grade from A to F with a plain list of what is open. The check runs in your browser. Nothing is uploaded.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Are your doors locked?">
+  <meta property="og:description" content="Drop your Supabase migrations, get a grade from A to F. Runs in your browser. Nothing is uploaded.">
+  <meta property="og:url" content="https://chaseakub.github.io/rattlecheck/check/">
+  <meta property="og:image" content="https://chaseakub.github.io/rattlecheck/preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="../review.css">
+  <link rel="stylesheet" href="./check.css">
+  <link rel="canonical" href="https://chaseakub.github.io/rattlecheck/check/">
+  <script type="importmap">{"imports":{"node:fs":"./node-shim.js","node:path":"./node-shim.js"}}</script>
+  <script type="module" src="./check.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the check</a>
+  <header class="mast">
+    <div class="wrap mast-inner">
+      <a class="brand brand-link" href="../"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>RattleCheck</a>
+      <a class="repo-link" href="https://github.com/chaseakub/rattlecheck">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main id="main" class="wrap">
+    <section class="check-hero" aria-labelledby="check-title">
+      <div class="intro">
+        <p class="kicker"><span class="signal"></span> Check your own project</p>
+        <h1 id="check-title">Are your doors<br>locked<span>?</span></h1>
+        <p class="lead">Drop your Supabase migration files here. You get a grade from A to F and a plain list of what a stranger could reach.</p>
+        <p class="privacy">The check runs on this page. Your files are never uploaded. Turn off your wifi once the page has loaded and it still works.</p>
+      </div>
+      <div class="intake">
+        <div id="drop" class="drop">
+          <p class="drop-title">Drop your <code>supabase/migrations</code> folder here</p>
+          <p class="drop-sub">A whole project folder works too. <code>node_modules</code> is skipped.</p>
+          <div class="drop-actions">
+            <button id="choose-folder" class="ink-button" type="button" disabled>Choose a folder</button>
+            <button id="choose-files" class="choice" type="button" disabled>Choose .sql files</button>
+          </div>
+          <button id="try-example" class="text-link" type="button" disabled>No project handy? Try an example</button>
+          <input id="folder-input" type="file" webkitdirectory hidden>
+          <input id="files-input" type="file" multiple accept=".sql,.json,.toml" hidden>
+        </div>
+        <details id="paste">
+          <summary>Paste SQL instead</summary>
+          <label class="visually-hidden" for="paste-sql">Migration SQL</label>
+          <textarea id="paste-sql" rows="8" spellcheck="false" placeholder="create table public.orders ( ... );"></textarea>
+          <button id="paste-run" class="choice" type="button" disabled>Check this SQL</button>
+        </details>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+        <noscript><p>This check needs JavaScript. Or run <code>npx rattlecheck@latest</code> from your project folder.</p></noscript>
+      </div>
+    </section>
+
+    <section id="report" class="result" aria-labelledby="report-title" hidden>
+      <div class="grade-row">
+        <div id="grade-badge" class="grade-badge" aria-hidden="true"><span id="grade-letter"></span></div>
+        <div>
+          <p class="kicker" id="grade-kicker"></p>
+          <h2 id="report-title" tabindex="-1"></h2>
+          <p id="doors-line" class="doors-line"></p>
+        </div>
+      </div>
+      <p id="clean-line" class="clean-line" hidden>Nothing open. Every door RattleCheck knows how to check is shut.</p>
+      <ol id="findings" class="findings"></ol>
+      <div id="allowed" class="notes" hidden></div>
+      <div id="warnings" class="notes" hidden></div>
+      <p id="coverage" class="coverage"></p>
+      <p id="skipped" class="coverage" hidden></p>
+      <p class="coverage">This read your migration files, not your running database. A table made by hand in the Supabase dashboard will not show up here. To test the live project, run <code>npx rattlecheck@latest --live</code>.</p>
+
+      <div class="share" aria-labelledby="share-title">
+        <h3 id="share-title">Share your grade</h3>
+        <p>The card shows the grade and the counts. It never names a table or a function, so a failing card does not tell anyone where to look.</p>
+        <img id="card" class="card" alt="" width="1200" height="630">
+        <div class="result-actions">
+          <button id="download-card" class="ink-button" type="button">Download the card</button>
+          <button id="copy-text" class="text-link" type="button">Copy a post to go with it</button>
+          <button id="again" class="text-link" type="button">Check another project</button>
+        </div>
+        <p id="share-status" class="status" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="next">
+        <h3>Keep the doors locked</h3>
+        <p>This page checks once. To check every change before it ships:</p>
+        <p><a href="https://github.com/chaseakub/rattlecheck-action#install">Add the check to your GitHub pull requests</a></p>
+        <p><a href="../local-supabase-migration-review/">Run it on your own computer with the CLI or MCP server</a></p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
