@@ -27,7 +27,12 @@ export function renderSarif(report) {
       ? { locations: [{ physicalLocation: { artifactLocation: { uri: f.file.split('\\').join('/') }, ...(f.line ? { region: { startLine: f.line } } : {}) } }] }
       : {}),
     partialFingerprints: { rattlecheckObject: `${f.rule}:${f.object}${f.detail ? `:${f.detail}` : ''}` },
-    properties: { severity: f.severity, object: f.name, technical: f.message, fix: f.fix, 'security-severity': SECURITY_SEVERITY[f.severity] },
+    properties: {
+      severity: f.severity, object: f.name, technical: f.message, fix: f.fix, 'security-severity': SECURITY_SEVERITY[f.severity],
+      ...(f.detail ? { detail: f.detail } : {}),
+      ...(f.reviewOrder ? { reviewOrder: f.reviewOrder } : {}),
+      ...(f.ifIntended ? { allowEntry: f.ifIntended.entry } : {}),
+    },
   }));
 
   return {
