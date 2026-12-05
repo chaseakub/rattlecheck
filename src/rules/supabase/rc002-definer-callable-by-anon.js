@@ -1,6 +1,6 @@
 import { functionReach } from '../../model.js';
 import { functionRef } from '../../sql/ident.js';
-import { callerGuard } from './caller-guard.js';
+import { callerGuard, reviewOrder } from './caller-guard.js';
 
 export default {
   id: 'RC002',
@@ -75,6 +75,7 @@ export default {
         file: f.file,
         line: f.line,
         severity: 'critical',
+        reviewOrder: reviewOrder(f),
         message: `${f.key} is SECURITY DEFINER and executable by ${reach.public ? 'PUBLIC' : 'anon'}. It bypasses row-level security for every caller.`,
         plain: `Anyone on the internet can run the "${f.name}" function. It runs with full database powers and skips your security rules, so whatever it can read or change, anyone can.`,
         todo: 'Stop the public from calling it. If signed-in users need it, allow only them.',
