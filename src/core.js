@@ -49,7 +49,7 @@ export function settle({ raw, checked, allow = [], live = false }) {
     .filter(({ a, i }) => !used.has(i) && !(a.rule.toUpperCase() === 'RC101' && !live))
     .map(({ a }) => `allow entry ${a.rule} ${a.object} matches nothing. Remove it, so it can't quietly cover something new later.`);
 
-  findings.sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || a.rule.localeCompare(b.rule) || a.name.localeCompare(b.name));
+  findings.sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || a.rule.localeCompare(b.rule) || (a.reviewOrder ?? 0) - (b.reviewOrder ?? 0) || a.name.localeCompare(b.name));
 
   const counts = countBySeverity(findings);
   const letter = checked.size === 0 ? 'N/A' : gradeFor(counts);
