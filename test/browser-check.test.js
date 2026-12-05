@@ -105,3 +105,16 @@ test('the page grades its example exactly as the command line does', async () =>
   assert.deepEqual(page.doors, cli.doors);
   assert.deepEqual(page.findings.map((f) => [f.rule, f.name, f.file, f.line]), cli.findings.map((f) => [f.rule, f.name, f.file, f.line]));
 });
+
+test('the page has a share image of its own, and it is shipped', () => {
+  const html = fs.readFileSync(path.join(site, 'check/index.html'), 'utf8');
+  for (const tag of ['property="og:image"', 'name="twitter:image"']) {
+    const url = new RegExp(`<meta ${tag} content="([^"]+)"`).exec(html)[1];
+    assert.equal(url, 'https://chaseakub.github.io/rattlecheck/check/preview.png');
+  }
+  assert.match(html, /name="twitter:card" content="summary_large_image"/);
+  const png = fs.readFileSync(path.join(site, 'check/preview.png'));
+  // PNG header, then the IHDR width and height.
+  assert.equal(png.readUInt32BE(16), 1200);
+  assert.equal(png.readUInt32BE(20), 630);
+});
