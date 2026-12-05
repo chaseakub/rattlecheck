@@ -506,6 +506,7 @@ export function buildModel(migrations, opts = {}) {
           body,
           isSecurityDefiner: /\bSECURITY\s+DEFINER\b/i.test(attrs),
           isTrigger: /\bRETURNS\s+"?trigger"?(?!\w)/i.test(header),
+          returnsBoolean: /\bRETURNS\s+bool(?:ean)?\b(?!\s*\[)/i.test(header),
           searchPath: spm ? (spm[1] ?? 'FROM CURRENT').trim().replace(/;$/, '') : null,
           // CREATE OR REPLACE on an existing function keeps its grants;
           // a fresh CREATE takes whatever the defaults say right now.
