@@ -16,6 +16,8 @@ At closing time, a good manager walks the building and rattles every door to mak
 
 [**Get the pull request check on GitHub Marketplace**](https://github.com/marketplace/actions/rattlecheck-for-supabase-migrations). It reads your migration files with read-only repository access and marks the migration line when it finds a high or critical issue. [See the broad grant fail](https://github.com/chaseakub/rattlecheck/actions/runs/45845966343) and [the narrowed grant pass](https://github.com/chaseakub/rattlecheck/actions/runs/45846092556).
 
+[**Check your own migrations in the browser.**](https://chaseakub.github.io/rattlecheck/check/) Drop your `supabase/migrations` folder on the page and get the same grade the command line gives. It runs on the page, nothing is uploaded, and there is nothing to install.
+
 Run from your Supabase repo root with Node.js 20 or newer:
 
 ```bash

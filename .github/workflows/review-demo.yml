@@ -3,6 +3,7 @@ on:
   pull_request:
     paths: &demo_paths
       - 'examples/order-audit/**'
+      - 'examples/open-doors/**'
       - 'examples/public-directory/**'
       - 'public/review/**'
       - 'integrations/claude-code/rattlecheck/SKILL.md'
