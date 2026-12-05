@@ -1,5 +1,6 @@
 import { functionReach } from '../../model.js';
 import { functionRef } from '../../sql/ident.js';
+import { callerGuard } from './caller-guard.js';
 
 export default {
   id: 'RC002',
@@ -42,6 +43,29 @@ export default {
           todo: 'Read what it returns and changes. Keep it if that is safe for a stranger, and record why.',
           fix: `-- If signed-out visitors should not call it:\nrevoke execute on function ${ref} from anon;\ngrant execute on function ${ref} to authenticated;`,
           ifIntended,
+        });
+        continue;
+      }
+      // Open to signed-out callers on paper, but the body turns them away.
+      // Still worth closing, because the next edit to the body may not.
+      const guard = callerGuard(f);
+      if (guard) {
+        const closeIt = `revoke execute on function ${ref} from public, anon;\ngrant execute on function ${ref} to authenticated;`;
+        findings.push({
+          object: `function:${f.key}`,
+          name: f.key,
+          file: f.file,
+          line: f.line,
+          severity: 'warning',
+          detail: guard === 'refuses-signed-out' ? 'refuses signed-out callers' : 'answers only about the caller',
+          message: guard === 'refuses-signed-out'
+            ? `${f.key} is SECURITY DEFINER and executable by ${reach.public ? 'PUBLIC' : 'anon'}. Its first statement raises when auth.uid() is null.`
+            : `${f.key} is SECURITY DEFINER and executable by ${reach.public ? 'PUBLIC' : 'anon'}. It returns one boolean from an EXISTS filtered on auth.uid().`,
+          plain: guard === 'refuses-signed-out'
+            ? `Signed-out visitors can call the "${f.name}" function, but its first line turns them away. The grant is wider than the function needs.`
+            : `Signed-out visitors can call the "${f.name}" function, but it only answers yes or no about the person calling. The grant is wider than the function needs.`,
+          todo: 'Close it to signed-out visitors anyway, so a later edit to the body cannot open it.',
+          fix: closeIt,
         });
         continue;
       }
