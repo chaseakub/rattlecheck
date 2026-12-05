@@ -57,8 +57,16 @@ const TOOLS = [
 
 function summarize(report) {
   const lines = [`Grade ${report.grade.letter} (${report.grade.label}). ${report.doors.checked} doors checked, ${report.doors.open} open.`];
+  const first = report.findings.filter((f) => f.reviewOrder === 1);
+  const ranked = report.findings.filter((f) => f.reviewOrder);
+  if (ranked.length >= 4 && first.length && first.length < ranked.length) {
+    lines.push('', `Start here: ${first.length} of the ${ranked.length} functions open to anyone change data and never refer to the caller: ${first.slice(0, 5).map((f) => f.name).join(', ')}${first.length > 5 ? `, and ${first.length - 5} more` : ''}.`);
+  }
   for (const f of report.findings) {
     lines.push('', `[${f.severity.toUpperCase()}] ${f.rule} ${f.name}${f.detail ? ` (${f.detail})` : ''}`, f.plain, `What to do: ${f.todo}`, `Location: ${f.file ?? 'live project'}${f.line ? `:${f.line}` : ''}`, 'Fix SQL or review note:', f.fix);
+    if (f.ifIntended) {
+      lines.push(`If the function is meant to be public, do not apply the fix. Ask the user to confirm it returns only data anyone may see, then add this to "allow" in rattlecheck.config.json with their reason in place of "...":`, f.ifIntended.entry);
+    }
   }
   if (!report.coverage.ok) lines.push('', 'WARNING: migration files were found but nothing could be parsed. Do not trust this result.');
   if (report.live.ran && !report.live.coverage.complete) {
