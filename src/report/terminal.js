@@ -54,6 +54,10 @@ export function renderTerminal(report, { technical = false, color = false } = {}
     const sev = SEV[f.severity];
     out.push(`  ${p.code(`1;${sev.color}`)(sev.label.padEnd(8))} ${p.bold(f.plain)}`);
     out.push(`  ${' '.repeat(8)} ${p.dim('What to do:')} ${f.todo}`);
+    if (f.ifIntended) {
+      out.push(`  ${' '.repeat(8)} ${p.dim(f.ifIntended.note)}`);
+      out.push(`  ${' '.repeat(10)} ${p.cyan(f.ifIntended.entry)}`);
+    }
     if (technical) {
       out.push(`  ${' '.repeat(8)} ${p.dim(`${f.rule} ${f.title}`)}`);
       out.push(`  ${' '.repeat(8)} ${p.dim(f.message)}`);

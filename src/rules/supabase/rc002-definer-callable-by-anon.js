@@ -20,6 +20,31 @@ export default {
       const reach = functionReach(model, f);
       if (!reach.public && !reach.anon) continue;
       const ref = functionRef(f);
+      // Some functions are public on purpose (a store locator, a short-link
+      // resolver). This says how to record the decision.
+      const ifIntended = {
+        note: `Meant to be public? Check that "${f.name}" returns only data anyone may see, then record why in rattlecheck.config.json under "allow":`,
+        entry: JSON.stringify({ rule: 'RC002', object: f.key, reason: '...' }),
+      };
+      // PUBLIC is closed and a migration grants anon by name: somebody typed
+      // this function's name next to "anon". That is a decision to review, not
+      // a door left open by a default. A blanket grant never lands here.
+      if (!reach.public && f.anonGrantNamed) {
+        findings.push({
+          object: `function:${f.key}`,
+          name: f.key,
+          file: f.file,
+          line: f.line,
+          severity: 'warning',
+          detail: 'granted to anon by name',
+          message: `${f.key} is SECURITY DEFINER. PUBLIC cannot execute it, and a migration grants EXECUTE to anon by name. It bypasses row-level security for signed-out callers.`,
+          plain: `A migration lets signed-out visitors run the "${f.name}" function, by name. It runs with full database powers and skips your security rules, so check that it returns only what anyone may see.`,
+          todo: 'Read what it returns and changes. Keep it if that is safe for a stranger, and record why.',
+          fix: `-- If signed-out visitors should not call it:\nrevoke execute on function ${ref} from anon;\ngrant execute on function ${ref} to authenticated;`,
+          ifIntended,
+        });
+        continue;
+      }
       findings.push({
         object: `function:${f.key}`,
         name: f.key,
@@ -30,6 +55,7 @@ export default {
         plain: `Anyone on the internet can run the "${f.name}" function. It runs with full database powers and skips your security rules, so whatever it can read or change, anyone can.`,
         todo: 'Stop the public from calling it. If signed-in users need it, allow only them.',
         fix: `revoke execute on function ${ref} from public, anon;\n-- Only if signed-in users should be able to call it:\ngrant execute on function ${ref} to authenticated;`,
+        ifIntended,
       });
     }
     return { checked, findings };
