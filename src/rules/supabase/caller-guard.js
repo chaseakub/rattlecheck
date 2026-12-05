@@ -79,3 +79,16 @@ export function callerGuard(f) {
   if (answersAboutCaller(f)) return 'answers-about-caller';
   return null;
 }
+
+/**
+ * Where to look first among functions that stay critical. This only orders the
+ * list. It never lowers a severity, so a wrong guess costs reading time, not safety.
+ *   1  changes data and never refers to the caller
+ *   2  reads data and never refers to the caller
+ *   3  refers to the caller somewhere (it may check; this file could not prove it)
+ */
+export function reviewOrder(f) {
+  const flat = flatten(f.body ?? '');
+  if (/\bauth\.(uid|jwt|role|email)\s*\(/.test(flat) || /request\.jwt/.test(flat)) return 3;
+  return /\b(insert\s+into|update\s+\S+\s+set|delete\s+from|truncate|merge\s+into|drop\s+|alter\s+|execute)\b/.test(flat) ? 1 : 2;
+}

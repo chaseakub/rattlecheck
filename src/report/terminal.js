@@ -25,6 +25,9 @@ function box(lines, width) {
   return [top, ...lines.map((l) => `│ ${l}${' '.repeat(Math.max(0, width - visible(l)))} │`), bottom];
 }
 
+const START_HERE_MIN = 4;
+const START_HERE_SHOWN = 5;
+
 const plural = (n, one, many = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
 
 export function renderTerminal(report, { technical = false, color = false } = {}) {
@@ -47,6 +50,17 @@ export function renderTerminal(report, { technical = false, color = false } = {}
 
   if (report.findings.length === 0 && report.doors.checked > 0 && report.coverage.ok) {
     out.push(`  ${p.green('✓')} Nothing open. Every door rattlecheck knows how to check is shut.`);
+    out.push('');
+  }
+
+  // With a long list, say which few to read first. Ordering only: every finding
+  // is still printed below at its own severity.
+  const ranked = report.findings.filter((f) => f.reviewOrder);
+  const first = ranked.filter((f) => f.reviewOrder === 1);
+  if (ranked.length >= START_HERE_MIN && first.length && first.length < ranked.length) {
+    out.push(`  ${p.bold('Start here.')} ${plural(first.length, 'function')} of the ${ranked.length} open to anyone ${first.length === 1 ? 'changes' : 'change'} data and never ${first.length === 1 ? 'looks' : 'look'} at who is calling:`);
+    for (const f of first.slice(0, START_HERE_SHOWN)) out.push(`    ${p.red(f.name)}${f.file ? p.dim(`  ${f.file}${f.line ? `:${f.line}` : ''}`) : ''}`);
+    if (first.length > START_HERE_SHOWN) out.push(`    ${p.dim(`and ${first.length - START_HERE_SHOWN} more, listed first below`)}`);
     out.push('');
   }
 
